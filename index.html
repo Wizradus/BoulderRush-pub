@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c5fa72'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='38'%3E⛏%3C/text%3E%3C/svg%3E"
+    />
+    <meta name="theme-color" content="#111611" />
+    <title>DEEP SHIFT — A little underground</title>
+    <link rel="stylesheet" href="./styles/game.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brandmark">⛏</div>
+          <div>
+            <div class="brandtitle">DEEP <span>SHIFT</span></div>
+            <div class="tagline">A LITTLE UNDERGROUND ADVENTURE</div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="pauseBtn" aria-label="Pause game" title="Pause (P)">Ⅱ</button
+          ><button class="icon-btn" id="soundBtn" aria-label="Toggle sound" title="Sound">♫</button
+          ><button class="icon-btn" id="resetBtn" aria-label="Restart game" title="Restart">↻</button>
+        </div>
+      </header>
+      <div class="game-layout">
+        <section class="mine-panel">
+          <div class="mine-head">
+            <div class="level-title"><b id="levelName">LEVEL 01</b> &nbsp;·&nbsp; THE OLD SHAFT</div>
+            <div class="zone-pill"><i class="dot"></i><span id="zoneName">UPPER VEIN</span></div>
+          </div>
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="game" aria-label="Boulder Dash style mine game"></canvas>
+            <div class="canvas-overlay" id="overlay">
+              <div class="modal">
+                <div class="modal-icon" id="modalIcon">⛏</div>
+                <h2 id="modalTitle">SHIFT PAUSED</h2>
+                <p id="modalText">Take a breath. The rocks can wait.</p>
+                <button class="primary" id="modalBtn">BACK TO THE MINE</button>
+              </div>
+            </div>
+          </div>
+          <div class="board-footer">
+            <div class="statusline" id="statusLine">Find the seam. <b>Keep moving.</b></div>
+            <div id="rotationReadout">VIEW 0°</div>
+          </div>
+        </section>
+        <aside class="side-panel">
+          <section>
+            <div class="section-label">Today's haul</div>
+            <div class="objective">
+              <span class="objective-label">GEMS TO FIND</span
+              ><span class="objective-count"
+                ><b id="gemCount">0</b><small> / <span id="gemTotal">0</span></small></span
+              >
+            </div>
+            <div class="progress"><i id="progressFill"></i></div>
+          </section>
+          <section>
+            <div class="section-label">Miner's log</div>
+            <div class="stat-row">
+              <div class="stat-card">
+                <span>REMAINING LIVES</span><strong class="lives" id="lifeCount">♥ ♥ ♥</strong>
+              </div>
+              <div class="stat-card"><span>CRYSTALS BANKED</span><strong id="score">0000</strong></div>
+            </div>
+          </section>
+          <section>
+            <div class="section-label">Things in the dirt</div>
+            <div class="artifact-list">
+              <div class="artifact">
+                <div class="artifact-icon">💎</div>
+                <div><b>Moonstone</b><small>Collect every one</small></div>
+              </div>
+              <div class="artifact">
+                <div class="artifact-icon">✦</div>
+                <div><b>Lucky charm</b><small>Hidden extra life</small></div>
+              </div>
+              <div class="artifact">
+                <div class="artifact-icon">◈</div>
+                <div><b>Map shard</b><small>Glows up buried gems</small></div>
+              </div>
+            </div>
+          </section>
+          <section class="controls">
+            <div class="section-label">Your controls</div>
+            <div class="control-row"><button class="key" data-dir="up" aria-label="Move up">▲</button></div>
+            <div class="control-row">
+              <button class="key" data-dir="left" aria-label="Move left">◀</button
+              ><button class="key" data-dir="down" aria-label="Move down">▼</button
+              ><button class="key" data-dir="right" aria-label="Move right">▶</button>
+            </div>
+            <div class="controls-note">
+              ARROWS / WASD TO DIG &nbsp;·&nbsp; P TO PAUSE<br />Portal jumps twist your point of view.
+            </div>
+          </section>
+        </aside>
+      </div>
+      <footer class="bottom-bar">
+        <div class="legend">
+          <span><i class="gemdot"></i> GEMS</span><span><i class="rockdot"></i> LOOSE ROCKS</span
+          ><span><i class="portaldot"></i> TELEPORT</span>
+        </div>
+        <div class="tip">A GOOD MINER ALWAYS LOOKS UP.</div>
+      </footer>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
