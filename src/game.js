@@ -1,12 +1,9 @@
 import { WIDTH, HEIGHT, LEVEL_COUNT, START_LIVES, MAX_LIVES, DIRECTIONS } from './config.js';
-import { screenToWorld, samePosition } from './geometry.js';
+import { screenToWorld, samePosition, gravityVector } from './geometry.js';
 import { createLevel } from './levels.js';
 
-const INITIAL_MESSAGE = 'Find the seam. Keep moving.';
-
 export class Game {
-  constructor({ random = Math.random } = {}) {
-    this.random = random;
+  constructor() {
     this.events = [];
     this.restart();
   }
@@ -16,8 +13,8 @@ export class Game {
   cell(x, y) { return this.map[y]?.[x] ?? 'wall'; }
   inBounds(x, y) { return x > 0 && y > 0 && x < WIDTH - 1 && y < HEIGHT - 1; }
 
-  message(text, important = false) {
-    this.status = { text, important };
+  message(key, params = {}, important = false) {
+    this.status = { key, params, important };
   }
 
   beep(frequency, duration = .07) {
@@ -30,17 +27,43 @@ export class Game {
     Object.assign(this, createLevel(this.level));
     this.gems = 0;
     this.revealed = false;
+    this.rotation = 0;
+    this.gravityRotation = 0;
+    this.portalUses = 0;
+    this.message(this.levelInfo.hint, {}, true);
   }
 
-  restart() {
+  startAtLevel(level) {
+    if (!Number.isInteger(level) || level < 1 || level > LEVEL_COUNT) return false;
     this.events.length = 0;
-    this.level = 1;
-    this.lives = START_LIVES;
-    this.score = 0;
-    this.rotation = 0;
+    this.level = level;
+    this.lives = this.levelStartLives = START_LIVES;
+    this.score = this.levelStartScore = 0;
     this.paused = this.gameOver = this.finished = false;
     this.loadLevel();
-    this.message(INITIAL_MESSAGE, true);
+    return true;
+  }
+
+  restart() { this.startAtLevel(1); }
+
+  restartLevel() {
+    this.events.length = 0;
+    this.lives = this.levelStartLives;
+    this.score = this.levelStartScore;
+    this.paused = this.gameOver = this.finished = false;
+    this.loadLevel();
+  }
+
+  get gravityDirection() { return gravityVector(this.gravityRotation); }
+  get nextGravityRotation() { return (this.gravityRotation + this.levelInfo.gravityTurn) % 4; }
+  get nextViewRotation() { return (this.rotation + this.levelInfo.viewTurn) % 4; }
+
+  // A boulder cannot bury a portal, exit or respawn point. Passage cells
+  // leading to them may be blocked and must be solved by the player.
+  rockSpace(x, y) {
+    const p = { x, y };
+    return this.cell(x, y) === 'empty' &&
+      ![this.spawn, this.portalA, this.portalB, this.exit].some(q => samePosition(p, q));
   }
 
   togglePause() {
@@ -57,26 +80,26 @@ export class Game {
         this.gems++;
         this.score += 100;
         this.beep(840, .08);
-        this.message('A moonstone! That one is yours.');
+        this.message('gemCollected');
         if (this.exitOpen) {
-          this.message('Every gem found! The vault exit is open.', true);
+          this.message('exitOpen', {}, true);
           this.beep(1040, .2);
         }
         break;
       case 'special':
         this.score += 300;
         this.beep(1080, .08);
-        this.message('Starstone! A rare, high-value crystal.');
+        this.message('specialCollected');
         break;
       case 'heart':
         this.lives = Math.min(MAX_LIVES, this.lives + 1);
         this.score += 250;
-        this.message('Lucky charm! An extra life tucked away.', true);
+        this.message('heartCollected', {}, true);
         this.beep(980, .18);
         break;
       case 'map':
         this.revealed = true;
-        this.message('Map shard! Buried gems are glowing now.', true);
+        this.message('mapCollected', {}, true);
         this.beep(680, .15);
         break;
     }
@@ -85,9 +108,11 @@ export class Game {
   warp() {
     const destination = samePosition(this.player, this.portalA) ? this.portalB : this.portalA;
     this.player = { ...destination };
-    // Pick one of the other three orientations without retrying randomly.
-    this.rotation = (this.rotation + 1 + Math.floor(this.random() * 3)) % 4;
-    this.message(`SHIFT! Your view snapped to ${this.rotation * 90}°. Find your bearings.`, true);
+    // The effect is deterministic: repeated trips cycle world gravity.
+    this.rotation = this.nextViewRotation;
+    this.gravityRotation = this.nextGravityRotation;
+    this.portalUses++;
+    this.message('shift', {}, true);
     this.beep(390, .18);
     this.collect(this.player.x, this.player.y);
   }
@@ -104,7 +129,8 @@ export class Game {
       return false;
     }
     if (tile === 'rock') {
-      if (sy !== 0 || this.cell(nx + dx, ny + dy) !== 'empty') return false;
+      const [fx, fy] = this.gravityDirection;
+      if (dx * fx + dy * fy !== 0 || !this.rockSpace(nx + dx, ny + dy)) return false;
       this.map[ny][nx] = 'empty';
       this.map[ny + dy][nx + dx] = 'rock';
     } else {
@@ -119,7 +145,7 @@ export class Game {
       if (this.exitOpen) this.advanceLevel();
       else {
         const remaining = this.total - this.gems;
-        this.message(`${remaining} moonstone${remaining === 1 ? '' : 's'} left. The vault stays locked.`, true);
+        this.message('exitLocked', { remaining }, true);
       }
     }
     return true;
@@ -133,20 +159,13 @@ export class Game {
       this.gameOver = true;
       return;
     }
-    this.player = { x: 1, y: 1 };
-    for (let y = 1; y <= 2; y++) {
-      for (let x = 1; x <= 2; x++) {
-        if (this.map[y][x] !== 'wall' && !this.items[y][x]) this.map[y][x] = 'empty';
-      }
-    }
-    // Always leave the actual respawn position safe.
-    this.map[1][1] = 'empty';
-    this.message('A rock got you! Back to the entrance.', true);
+    this.player = { ...this.spawn };
+    this.message('rockHit', {}, true);
   }
 
   gravity() {
     if (!this.active) return false;
-    const [fx, fy] = screenToWorld(0, 1, this.rotation);
+    const [fx, fy] = this.gravityDirection;
     // Process from the downstream edge back to the upstream edge, at most
     // one step per original rock. This also works for rotated gravity.
     const rocks = [];
@@ -161,12 +180,13 @@ export class Game {
       if (this.cell(x, y) !== 'rock') continue;
       const tx = x + fx, ty = y + fy;
       let target = null;
-      if (this.cell(tx, ty) === 'empty') target = { x: tx, y: ty };
-      else if (this.cell(tx, ty) === 'rock' || this.cell(tx, ty) === 'wall') {
+      if (this.rockSpace(tx, ty)) target = { x: tx, y: ty };
+      // Fixed bedrock is flat: rocks can roll off other boulders, not walls.
+      else if (this.cell(tx, ty) === 'rock') {
         const sides = fx === 0 ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]];
         for (const [sx, sy] of sides) {
           const nx = x + sx, ny = y + sy;
-          if (this.cell(nx, ny) === 'empty' && this.cell(nx + fx, ny + fy) === 'empty') {
+          if (this.rockSpace(nx, ny) && this.rockSpace(nx + fx, ny + fy)) {
             target = { x: nx + fx, y: ny + fy };
             break;
           }
@@ -196,9 +216,9 @@ export class Game {
     }
     this.level++;
     this.score += this.lives * 100;
-    this.rotation = 0;
+    this.levelStartLives = this.lives;
+    this.levelStartScore = this.score;
     this.loadLevel();
-    this.message(`Depth ${this.level}: a fresh seam. Keep your lantern lit.`, true);
     this.beep(720, .22);
   }
 }

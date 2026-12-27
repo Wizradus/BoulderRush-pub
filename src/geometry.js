@@ -19,7 +19,7 @@ export function boardGeometry(width, height, columns, rows, rotation) {
   const visibleColumns = swapped ? rows : columns;
   const visibleRows = swapped ? columns : rows;
   const size = Math.max(1, Math.floor(Math.min(
-    (width - 34) / visibleColumns, (height - 34) / visibleRows,
+    (width - 8) / visibleColumns, (height - 8) / visibleRows,
   )));
   const boardWidth = size * visibleColumns;
   const boardHeight = size * visibleRows;
@@ -35,4 +35,18 @@ export function boardGeometry(width, height, columns, rows, rotation) {
     }
   }
   return { size, ox, oy, boardWidth, boardHeight, position };
+}
+
+/** Inverse transform: direction in the world to direction on the display. */
+export function worldToScreen(dx, dy, rotation) {
+  return screenToWorld(dx, dy, (4 - rotation) % 4);
+}
+
+export function gravityVector(gravityRotation) {
+  return screenToWorld(0, 1, gravityRotation);
+}
+
+export function gravityArrow(gravityRotation, viewRotation) {
+  const [x, y] = worldToScreen(...gravityVector(gravityRotation), viewRotation);
+  return x === 1 ? '→' : x === -1 ? '←' : y === 1 ? '↓' : '↑';
 }

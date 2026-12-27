@@ -3,111 +3,91 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c5fa72'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='38'%3E⛏%3C/text%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c5fa72'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='38'%3E⛏%3C/text%3E%3C/svg%3E" />
     <meta name="theme-color" content="#111611" />
-    <title>DEEP SHIFT — A little underground</title>
+    <title>BoulderRush</title>
     <link rel="stylesheet" href="./styles/game.css" />
   </head>
   <body>
     <main class="app">
       <header class="topbar">
         <div class="brand">
-          <div class="brandmark">⛏</div>
-          <div>
-            <div class="brandtitle">DEEP <span>SHIFT</span></div>
-            <div class="tagline">A LITTLE UNDERGROUND ADVENTURE</div>
-          </div>
+          <div class="brandmark" aria-hidden="true">⛏</div>
+          <div><h1 class="brandtitle">Boulder<span>Rush</span></h1><div class="tagline" data-i18n="tagline"></div></div>
         </div>
         <div class="top-actions">
-          <button class="icon-btn" id="pauseBtn" aria-label="Pause game" title="Pause (P)">Ⅱ</button
-          ><button class="icon-btn" id="soundBtn" aria-label="Toggle sound" title="Sound">♫</button
-          ><button class="icon-btn" id="resetBtn" aria-label="Restart game" title="Restart">↻</button>
+          <button class="icon-btn lang-btn" id="langBtn" data-i18n-label="language">CZ</button>
+          <button class="icon-btn" id="codeBtn" data-i18n-label="codeButton">#</button>
+          <button class="icon-btn" id="pauseBtn" data-i18n-label="pause" aria-pressed="false">II</button>
+          <button class="icon-btn" id="soundBtn" data-i18n-label="sound" aria-pressed="true">♫</button>
+          <button class="icon-btn" id="resetBtn" data-i18n-label="restart">↻</button>
         </div>
       </header>
       <div class="game-layout">
         <section class="mine-panel">
           <div class="mine-head">
-            <div class="level-title"><b id="levelName">LEVEL 01</b> &nbsp;·&nbsp; THE OLD SHAFT</div>
-            <div class="zone-pill"><i class="dot"></i><span id="zoneName">UPPER VEIN</span></div>
+            <div class="level-title"><b id="levelName">LEVEL 01</b><span id="levelSubtitle"></span></div>
+            <span class="version" data-i18n="version"></span>
+          </div>
+          <div class="game-stats">
+            <div class="stat-cell"><span data-i18n="gems"></span><strong class="objective-count"><b id="gemCount">00</b><small> / <span id="gemTotal">00</span></small></strong><div class="progress"><i id="progressFill"></i></div></div>
+            <div class="stat-cell"><span data-i18n="lives"></span><strong class="lives" id="lifeCount">♥ ♥ ♥</strong></div>
+            <div class="stat-cell"><span data-i18n="score"></span><strong id="score">0000</strong></div>
           </div>
           <div class="canvas-wrap" id="canvasWrap">
-            <canvas id="game" aria-label="Boulder Dash style mine game"></canvas>
+            <canvas id="game" data-i18n-label="board"></canvas>
             <div class="canvas-overlay" id="overlay">
               <div class="modal">
                 <div class="modal-icon" id="modalIcon">⛏</div>
-                <h2 id="modalTitle">SHIFT PAUSED</h2>
-                <p id="modalText">Take a breath. The rocks can wait.</p>
-                <button class="primary" id="modalBtn">BACK TO THE MINE</button>
+                <h2 id="modalTitle"></h2><p id="modalText"></p>
+                <button class="primary" id="modalBtn"></button>
               </div>
             </div>
           </div>
           <div class="board-footer">
-            <div class="statusline" id="statusLine">Find the seam. <b>Keep moving.</b></div>
-            <div id="rotationReadout">VIEW 0°</div>
+            <div class="readouts"><span id="rotationReadout"></span><span id="gravityReadout" class="gravity"></span><span id="nextGravityReadout"></span></div>
+            <div class="statusline" id="statusLine" role="status" aria-live="polite"></div>
           </div>
+          <section class="controls" aria-label="Movement" data-i18n-label="controls">
+            <div class="dpad">
+              <button class="key up" data-dir="up" data-i18n-label="moveUp">▲</button>
+              <button class="key left" data-dir="left" data-i18n-label="moveLeft">◀</button>
+              <button class="key down" data-dir="down" data-i18n-label="moveDown">▼</button>
+              <button class="key right" data-dir="right" data-i18n-label="moveRight">▶</button>
+            </div>
+            <div class="controls-note" data-i18n="keyboard"></div>
+          </section>
         </section>
         <aside class="side-panel">
-          <section>
-            <div class="section-label">Today's haul</div>
-            <div class="objective">
-              <span class="objective-label">GEMS TO FIND</span
-              ><span class="objective-count"
-                ><b id="gemCount">0</b><small> / <span id="gemTotal">0</span></small></span
-              >
-            </div>
-            <div class="progress"><i id="progressFill"></i></div>
+          <section class="code-panel">
+            <div class="section-label" data-i18n="codeFor"></div>
+            <strong id="levelCode"></strong>
+            <button type="button" class="secondary" id="codePanelBtn" data-i18n="codeButton"></button>
           </section>
-          <section>
-            <div class="section-label">Miner's log</div>
-            <div class="stat-row">
-              <div class="stat-card">
-                <span>REMAINING LIVES</span><strong class="lives" id="lifeCount">♥ ♥ ♥</strong>
-              </div>
-              <div class="stat-card"><span>CRYSTALS BANKED</span><strong id="score">0000</strong></div>
-            </div>
+          <section class="guide">
+            <h2 data-i18n="guide"></h2>
+            <p data-i18n="portalRule"></p><p data-i18n="rockRule"></p><p data-i18n="goalRule"></p>
           </section>
-          <section>
-            <div class="section-label">Things in the dirt</div>
-            <div class="artifact-list">
-              <div class="artifact">
-                <div class="artifact-icon">💎</div>
-                <div><b>Moonstone</b><small>Collect every one</small></div>
-              </div>
-              <div class="artifact">
-                <div class="artifact-icon">✦</div>
-                <div><b>Lucky charm</b><small>Hidden extra life</small></div>
-              </div>
-              <div class="artifact">
-                <div class="artifact-icon">◈</div>
-                <div><b>Map shard</b><small>Glows up buried gems</small></div>
-              </div>
-            </div>
-          </section>
-          <section class="controls">
-            <div class="section-label">Your controls</div>
-            <div class="control-row"><button class="key" data-dir="up" aria-label="Move up">▲</button></div>
-            <div class="control-row">
-              <button class="key" data-dir="left" aria-label="Move left">◀</button
-              ><button class="key" data-dir="down" aria-label="Move down">▼</button
-              ><button class="key" data-dir="right" aria-label="Move right">▶</button>
-            </div>
-            <div class="controls-note">
-              ARROWS / WASD TO DIG &nbsp;·&nbsp; P TO PAUSE<br />Portal jumps twist your point of view.
-            </div>
+          <section class="artifact-list">
+            <div class="artifact"><span class="artifact-icon">💎</span><div><b data-i18n="moonstone"></b><small data-i18n="gemDesc"></small></div></div>
+            <div class="artifact"><span class="artifact-icon">✦</span><div><b data-i18n="lucky"></b><small data-i18n="luckyDesc"></small></div></div>
+            <div class="artifact"><span class="artifact-icon">◈</span><div><b data-i18n="mapShard"></b><small data-i18n="mapDesc"></small></div></div>
+            <div class="artifact"><span class="artifact-icon">★</span><div><b data-i18n="starstone"></b><small data-i18n="starDesc"></small></div></div>
           </section>
         </aside>
       </div>
-      <footer class="bottom-bar">
-        <div class="legend">
-          <span><i class="gemdot"></i> GEMS</span><span><i class="rockdot"></i> LOOSE ROCKS</span
-          ><span><i class="portaldot"></i> TELEPORT</span>
-        </div>
-        <div class="tip">A GOOD MINER ALWAYS LOOKS UP.</div>
-      </footer>
     </main>
+    <dialog id="codeDialog" aria-labelledby="codeTitle">
+      <form id="codeForm">
+        <h2 id="codeTitle" data-i18n="codeTitle"></h2>
+        <p data-i18n="codeHelp"></p>
+        <p class="current-code"><span data-i18n="codeFor"></span>: <strong id="dialogLevelCode"></strong></p>
+        <label for="codeInput" data-i18n="code"></label>
+        <input id="codeInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" data-i18n-placeholder="codePlaceholder" />
+        <p id="codeError" class="code-error" role="alert" hidden data-i18n="codeInvalid"></p>
+        <div class="dialog-actions"><button type="button" class="secondary" id="codeCancel" data-i18n="cancel"></button><button type="submit" class="primary" data-i18n="codeGo"></button></div>
+      </form>
+    </dialog>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

@@ -1,75 +1,93 @@
 import { WIDTH, HEIGHT, LEVEL_COUNT } from './config.js';
-import { samePosition } from './geometry.js';
-import { ensureReachableObjectives } from './reachability.js';
 
-// The original PlayGround level seeds, bedrock bands and item locations.
-export function seededRandom(seed) {
-  return () => {
-    seed |= 0;
-    seed = seed + 0x6D2B79F5 | 0;
-    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
+// Hand-authored puzzle chambers. Each gate is a one-cell passage with a
+// sideways rock pocket: its stone cannot be pushed along initial gravity.
+// A portal advances world gravity by a quarter turn (down/right/up/left).
+const metadata = [
+  { code: 'BR-VEIN', name: 'level1', hint: 'hint1', viewTurn: 1 },
+  { code: 'BR-FAULT', name: 'level2', hint: 'hint2', viewTurn: 2 },
+  { code: 'BR-CORE', name: 'level3', hint: 'hint3', viewTurn: 3 },
+];
+
+export function levelFromCode(code) {
+  if (typeof code !== 'string') return null;
+  const index = metadata.findIndex(m => m.code === code.trim().toUpperCase());
+  return index < 0 ? null : index + 1;
 }
-
-const WALL_BANDS = [
-  [[2,1],[3,1],[4,1],[4,2],[5,2],[5,3],[6,3],[7,3],[7,4],[8,4],[8,5],[9,5],[10,5],[10,6],[11,6],[12,6],[12,7],[13,7],[13,8]],
-  [[3,13],[3,12],[4,12],[5,12],[5,11],[6,11],[7,11],[7,10],[8,10],[9,10],[9,9],[10,9],[11,9],[11,8],[12,8]],
-  [[1,8],[2,8],[3,8],[3,7],[4,7],[5,7],[5,6],[6,6],[7,6],[7,5],[8,5]],
-  [[13,2],[12,2],[12,3],[11,3],[10,3],[10,4],[9,4],[9,5],[8,5]],
-];
-const CLEAR_CELLS = [
-  [1,1],[2,1],[1,2],[6,6],[12,9],[14,13],[13,13],[14,12],
-  [14,11],[7,7],[8,7],[8,8],[11,10],[12,10],[2,10],[3,10],[4,10],
-  [10,13],[11,13],[12,13],
-];
-const GEM_CELLS = [
-  [4,2],[3,4],[2,6],[4,9],[6,2],[8,3],[9,12],[12,4],[13,6],
-  [14,8],[11,12],[13,14],[5,13],[2,13],[7,9],[10,2],[14,5],[5,5],
-];
-const ROCK_CELLS = [[5,3],[7,4],[3,7],[8,10],[11,7],[13,11],[10,13],[4,11]];
 
 export function createLevel(level) {
   if (!Number.isInteger(level) || level < 1 || level > LEVEL_COUNT) {
     throw new RangeError('Unknown level');
   }
-  const rand = seededRandom(8821 + level * 617);
-  const map = Array.from({ length: HEIGHT }, (_, y) =>
-    Array.from({ length: WIDTH }, (_, x) =>
-      x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1 ? 'wall' : 'dirt'));
+  const map = Array.from({ length: HEIGHT }, () => Array(WIDTH).fill('wall'));
   const items = Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(''));
-  const player = { x: 1, y: 1 };
-  const portalA = { x: 6, y: 6 };
-  const portalB = { x: 12, y: 9 };
-  const exit = { x: 14, y: 13 };
-  const reserved = [player, portalA, portalB, exit];
-  for (const band of WALL_BANDS) {
-    for (const [x, y] of band) {
-      if (!reserved.some(p => samePosition(p, { x, y }))) map[y][x] = 'wall';
-    }
+  const put = (x, y, tile = 'dirt') => { map[y][x] = tile; };
+  const room = (x1, y1, x2, y2, tile = 'dirt') => {
+    for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) put(x, y, tile);
+  };
+  const item = (x, y, kind = 'gem') => { put(x, y); items[y][x] = kind; };
+  const spawn = { x: 1, y: 1 };
+  const portalA = { x: 2, y: 2 };
+  const portalB = { x: 4, y: 4 };
+  const exit = level === 3 ? { x: 14, y: 2 } : { x: 14, y: 13 };
+
+  // Entrance and accessible ore pockets.
+  room(1, 1, 6, 14);
+  room(1, 1, 2, 1, 'empty');
+  for (const p of [spawn, portalA, portalB]) put(p.x, p.y, 'empty');
+  for (const [x, y] of [[3, 5], [5, 6], [3, 9], [6, 12], [2, 13]]) item(x, y);
+  item(1, 12, 'heart');
+  item(6, 13, 'map');
+  for (const [x, y] of [[3, 3], [4, 10], [5, 13]]) put(x, y, 'rock');
+  if (level >= 2) for (const [x, y] of [[2, 7], [5, 8]]) put(x, y, 'rock');
+
+  // Gate I: a rock in a vertical passage. Only eastward gravity can
+  // clear the gate automatically into the sealed pocket on its right.
+  room(7, 5, 8, 5);
+  put(8, 6, 'rock');
+  put(8, 7);
+  room(9, 6, level === 3 ? 11 : 9, 6, 'empty');
+  if (level === 3) {
+    put(9, 6, 'rock'); // Two stones settle in sequence.
+    // Next quarter-turn catches them in an upper chamber, preventing
+    // the third (westward) shift from re-blocking the first gate.
+    room(10, 4, 11, 5, 'empty');
   }
-  for (let i = 0; i < 22; i++) {
-    const x = 1 + Math.floor(rand() * 14);
-    const y = 1 + Math.floor(rand() * 14);
-    if (map[y][x] === 'dirt' && rand() < .68) map[y][x] = 'wall';
+  room(8, 8, level === 1 ? 14 : 10, 14);
+  item(8, 9);
+  item(10, 12);
+  item(9, 13, 'special');
+
+  if (level === 1) {
+    item(12, 9);
+    item(13, 12);
+  } else {
+    // Gate II: northward gravity pulls a rock out of a horizontal tunnel.
+    put(11, 10, 'rock');
+    put(11, 9, 'empty');
+    put(10, 9, 'wall'); // Flat wall holds gate II's catch pocket.
+    room(12, 10, 14, 14);
+    item(13, 11);
+    item(14, 12);
   }
-  for (const [x, y] of CLEAR_CELLS) map[y][x] = 'empty';
-  for (const [x, y] of GEM_CELLS) {
-    if (map[y][x] !== 'wall' && !reserved.some(p => samePosition(p, { x, y }))) {
-      items[y][x] = 'gem';
-      map[y][x] = 'dirt';
-    }
+
+  if (level === 3) {
+    // Gate III: a pair of rocks slide west into a two-cell catch pocket.
+    put(13, 9);
+    put(13, 8, 'rock');
+    put(12, 8, 'rock');
+    room(10, 8, 11, 8, 'empty');
+    put(9, 8, 'wall'); // Isolate catch pocket from the other chambers.
+    put(13, 7);
+    put(13, 6);
+    room(12, 1, 14, 5);
+    item(12, 3);
+    item(14, 4);
   }
-  for (const [x, y] of ROCK_CELLS) {
-    if (map[y][x] === 'dirt' && !items[y][x]) map[y][x] = 'rock';
-  }
-  // Artifacts must never be embedded in solid walls or rocks.
-  for (const [x, y, item] of [[14, 8, 'heart'], [11, 12, 'map'], [9, 5, 'special']]) {
-    items[y][x] = item;
-    if (map[y][x] === 'wall' || map[y][x] === 'rock') map[y][x] = 'dirt';
-  }
-  // Starstone is an optional scoring bonus, not a required Moonstone.
-  const total = items.flat().filter(item => item === 'gem').length;
-  return ensureReachableObjectives({ map, items, player, portalA, portalB, exit, total });
+  put(exit.x, exit.y, 'empty');
+  const total = items.flat().filter(kind => kind === 'gem').length;
+  return {
+    map, items, spawn, player: { ...spawn }, portalA, portalB, exit, total,
+    levelInfo: { ...metadata[level - 1], gravityTurn: 1 },
+  };
 }

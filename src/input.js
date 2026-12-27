@@ -16,6 +16,7 @@ export function bindInput({ move, pause, restart, toggleSound, modalAction }) {
     holdTimer = null;
   };
   window.addEventListener('keydown', event => {
+    if (document.getElementById('codeDialog').open || event.target?.matches?.('input, textarea, select, [contenteditable]')) return;
     const key = event.key.toLowerCase();
     const direction = KEY_MAP[key];
     if (direction) {
@@ -45,7 +46,7 @@ export function bindInput({ move, pause, restart, toggleSound, modalAction }) {
       held = btn;
       btn.classList.add('pressed');
       move(btn.dataset.dir);
-      holdTimer = setInterval(() => move(btn.dataset.dir), TOUCH_INTERVAL_MS);
+      if (held === btn) holdTimer = setInterval(() => { if (held === btn) move(btn.dataset.dir); }, TOUCH_INTERVAL_MS);
     });
     for (const name of ['pointerup', 'pointercancel', 'pointerleave']) {
       btn.addEventListener(name, () => { if (held === btn) stop(); });
@@ -54,4 +55,5 @@ export function bindInput({ move, pause, restart, toggleSound, modalAction }) {
     btn.addEventListener('click', event => { if (event.detail === 0) move(btn.dataset.dir); });
   });
   window.addEventListener('blur', stop);
+  return { stop };
 }

@@ -20,14 +20,14 @@ export function createRenderer(canvas, wrap, game) {
   const worldPos = (x, y) => geometry.position(x, y);
   function draw() {
     if (!ctx || !canvas.width) return;
-    const { rotation, items, level, revealed, portalA, portalB } = game;
+    const { rotation, items, revealed, portalA, portalB } = game;
     const cw = canvas.clientWidth,
       ch = canvas.clientHeight,
       dpr = canvas.width / (cw || 1);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
     geometry = boardGeometry(cw, ch, W, H, rotation);
-    const { size: cellSize, boardWidth: boardW, boardHeight: boardH, ox, oy, position: pos } = geometry;
+    const { size: cellSize, position: pos } = geometry;
     ctx.fillStyle = '#0b100c';
     ctx.fillRect(0, 0, cw, ch);
     // quiet grid-star backdrop
@@ -126,13 +126,7 @@ export function createRenderer(canvas, wrap, game) {
     drawPortal(portalB, '#b77bff', 1);
     drawExit();
     drawPlayer();
-    // level label etched onto the board margin
-    ctx.fillStyle = '#75806e';
-    ctx.font = '9px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('DEPTH  ' + String(level * 120 + 36).padStart(3, '0') + 'm', ox, Math.max(12, oy - 9));
-    ctx.textAlign = 'right';
-    ctx.fillText('FAULT LINE  //  SEALED', ox + boardW, Math.max(12, oy - 9));
+
   }
   function drawRock(px, py, s, x, y) {
     const cx = px + s / 2,
@@ -188,7 +182,7 @@ export function createRenderer(canvas, wrap, game) {
     ctx.font = `bold ${Math.max(8, s * 0.28)}px monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(index ? 'Ⅱ' : 'Ⅰ', cx, cy);
+    ctx.fillText(index ? '2' : '1', cx, cy);
     ctx.restore();
   }
   function drawExit() {
