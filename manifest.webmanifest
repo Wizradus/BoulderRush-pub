@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "BoulderRush",
+  "short_name": "BoulderRush",
+  "description": "Gravity puzzle · underground adventure",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111611",
+  "theme_color": "#111611",
+  "icons": [
+    {"src": "./icons/r-467de2781168249f07f9282b/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/r-467de2781168249f07f9282b/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/r-467de2781168249f07f9282b/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
